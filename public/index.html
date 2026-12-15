@@ -135,9 +135,9 @@ const now=new Date();const TODAY=now.getFullYear()+'-'+pad(now.getMonth()+1)+'-'
 const units=d=>Math.max(0,N(d.curr)-N(d.prev));
 const bill=d=>units(d)*N(d.rate)+N(d.extra);const dz=p=>n(N(p)/12);const qt=p=>n(p)+' pairs ('+dz(p)+' dz)';const PIECE=['Per pair','Per dozen'];
 const C={
- production:{mon:'date',f:[['date','Date','date',1],['article','Article / design','text',1],['qty','Quantity produced','number',1],['unit','Unit','select',1,['Pairs','Dozen']],['note','Note','text']],
+ production:{mon:'date',f:[['date','Date','date',1],['article','Article / size','text',1],['qty','Quantity produced','number',1],['unit','Unit','select',1,['Pairs','Dozen']],['note','Note','text']],
   head:['Date','Article','Quantity','Note'],row:d=>[dt(d.date),d.article,qt(d.pairs),d.note]},
- sales:{mon:'date',f:[['date','Date','date',1],['article','Article / design','text',1],['qty','Quantity sold','number',1],['unit','Unit','select',1,['Pairs','Dozen']],['rateIn','Rate (Rs)','number',1],['rateUnit','Rate per','select',1,['Pair','Dozen']],['customer','Customer / shop','text']],
+ sales:{mon:'date',f:[['date','Date','date',1],['article','Article / size','text',1],['qty','Quantity sold','number',1],['unit','Unit','select',1,['Pairs','Dozen']],['rateIn','Rate (Rs)','number',1],['rateUnit','Rate per','select',1,['Pair','Dozen']],['customer','Customer / shop','text']],
   head:['Date','Article','Customer','Quantity','Rate','Total'],row:d=>[dt(d.date),d.article,d.customer,qt(d.pairs),rs(d.rate)+' / pair ('+rs(N(d.rate)*12)+' / dz)',rs(N(d.pairs)*N(d.rate))]},
  bijli:{mon:'month',f:[['month','Month','month',1],['prev','Previous reading','number',1],['curr','Current reading','number',1],['rate','Rate per unit (Rs)','number',1],['extra','Tax / fixed charges (Rs)','number']],
   head:['Month','Previous','Current','Units','Rate','Bill'],row:d=>[mo(d.month),n(d.prev),n(d.curr),n(units(d)),rs(d.rate),rs(bill(d))]},
