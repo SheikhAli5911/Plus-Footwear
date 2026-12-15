@@ -226,7 +226,7 @@ document.querySelectorAll('form[data-c]').forEach(f=>{
   o.t=f.dataset.id&&S[c].get(id)?N(S[c].get(id).t):Date.now();
   put(c,id,o);toast(f.dataset.id?'Updated':'Saved');reset();
  };
- f._reset=reset;if(c=='material')f.elements.mat.addEventListener('change',()=>{const k=f.elements.mat.value.trim().toLowerCase();const last=[...S.material.values()].filter(d=>String(d.mat||'').trim().toLowerCase()==k).sort((a,b)=>String(b.date).localeCompare(String(a.date))||N(b.t)-N(a.t))[0];if(last&&!f.elements.rate.value){f.elements.rate.value=last.rate;f.elements.munit.value=last.munit||'Pcs';if(last.supplier&&!f.elements.supplier.value)f.elements.supplier.value=last.supplier}});
+ f._reset=reset;if(c=='sales'){const F=f.elements,pv=document.createElement('p');pv.className='mut';pv.style.gridColumn='1/-1';pv.style.margin='0';f.querySelector('.act').before(pv);let ru=F.rateUnit.value;const upd=()=>{const pr=N(F.rateIn.value)/(F.rateUnit.value=='Dozen'?12:1),pp=N(F.qty.value)*(F.unit.value=='Dozen'?12:1);pv.innerHTML=pr?'Rate: <b>'+rs(pr)+'</b> / pair = <b>'+rs(pr*12)+'</b> / dozen'+(pp?'<br>Bill total: <b>'+rs(pr*pp)+'</b> for '+qt(pp):''):''};const conv=()=>{const nu=F.rateUnit.value;if(nu!=ru&&F.rateIn.value!==''){const v=N(F.rateIn.value);F.rateIn.value=+(nu=='Dozen'?v*12:v/12).toFixed(2)}ru=nu;upd()};F.rateUnit.addEventListener('change',conv);F.unit.addEventListener('change',()=>{F.rateUnit.value=F.unit.value=='Dozen'?'Dozen':'Pair';conv()});F.rateIn.addEventListener('input',upd);F.qty.addEventListener('input',upd);f.addEventListener('reset',()=>setTimeout(()=>{ru=F.rateUnit.value;upd()}));f._upd=()=>{ru=F.rateUnit.value;upd()}}if(c=='material')f.elements.mat.addEventListener('change',()=>{const k=f.elements.mat.value.trim().toLowerCase();const last=[...S.material.values()].filter(d=>String(d.mat||'').trim().toLowerCase()==k).sort((a,b)=>String(b.date).localeCompare(String(a.date))||N(b.t)-N(a.t))[0];if(last&&!f.elements.rate.value){f.elements.rate.value=last.rate;f.elements.munit.value=last.munit||'Pcs';if(last.supplier&&!f.elements.supplier.value)f.elements.supplier.value=last.supplier}});
 });
 
 async function api(method,url,body){
@@ -243,7 +243,7 @@ document.addEventListener('click',e=>{
  if(a=='dl'){if(b.classList.contains('sure')){del(c,id);toast('Deleted')}else{b.classList.add('sure');b.textContent='Sure?';setTimeout(()=>{b.classList.remove('sure');b.textContent='Delete'},3000)}return}
  const f=document.querySelector('form[data-c='+c+']');f._reset();
  const v=Object.assign({},d);if(v.qty==null&&v.pairs!=null){v.qty=v.pairs;v.unit='Pairs'}if(c=='sales'&&v.rateIn==null){v.rateIn=v.rate;v.rateUnit='Pair'}for(const [k] of C[c].f){f.elements[k].value=v[k]??''}
- f.dataset.id=id;f.querySelector('.pri').textContent='Update';f.querySelector('.cancel').hidden=false;
+ f.dataset.id=id;if(f._upd)f._upd();f.querySelector('.pri').textContent='Update';f.querySelector('.cancel').hidden=false;
  f.scrollIntoView({behavior:'smooth',block:'center'});
 });
 
