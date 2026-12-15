@@ -65,7 +65,7 @@ section[hidden]{display:none}
 .loss .big{color:var(--r)}
 .stats{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
 .stat{background:var(--pn);border-radius:14px;padding:16px}
-.stat .num{font-size:clamp(24px,4vw,34px);color:var(--b);display:block;margin-top:4px}
+.stat .num{font-size:clamp(24px,4vw,34px);color:var(--b);display:block;margin-top:4px}.stat small{display:block;font-size:14px;margin-top:2px}
 .bar{display:grid;grid-template-columns:8.5em minmax(0,1fr) 7.5em;gap:10px;align-items:center;margin:10px 0}
 .bar i{display:block;height:22px;border-radius:4px;background:var(--y)}
 .bar b{text-align:end;font-weight:700}
@@ -77,10 +77,10 @@ section[hidden]{display:none}
  <div class="hero">
   <div class="plbox" id="plbox"><span class="mut" id="plh">Profit this month</span><p class="big" id="pl">Rs 0</p><p class="mut" id="pln"></p></div>
   <div class="stats">
-   <div class="stat">Pairs produced<span class="num" id="s1">0</span></div>
-   <div class="stat">Pairs sold<span class="num" id="s2">0</span></div>
+   <div class="stat">Pairs produced<span class="num" id="s1">0</span><small class="mut" id="d1"></small></div>
+   <div class="stat">Pairs sold<span class="num" id="s2">0</span><small class="mut" id="d2"></small></div>
    <div class="stat">Total sales<span class="num" id="s3">Rs 0</span></div>
-   <div class="stat">Cost per pair<span class="num" id="s4">Rs 0</span></div>
+   <div class="stat">Cost per pair<span class="num" id="s4">Rs 0</span><small class="mut" id="d4"></small></div>
   </div>
  </div>
  <h2>Where the money went</h2><div id="bars"></div>
@@ -133,18 +133,18 @@ const dt=s=>{const[y,m,d]=String(s||'').split('-');return d?d+'/'+m+'/'+y:''};
 const pad=x=>String(x).padStart(2,'0');
 const now=new Date();const TODAY=now.getFullYear()+'-'+pad(now.getMonth()+1)+'-'+pad(now.getDate());
 const units=d=>Math.max(0,N(d.curr)-N(d.prev));
-const bill=d=>units(d)*N(d.rate)+N(d.extra);
+const bill=d=>units(d)*N(d.rate)+N(d.extra);const dz=p=>n(N(p)/12);const qt=p=>n(p)+' pairs ('+dz(p)+' dz)';const PIECE=['Per pair','Per dozen'];
 const C={
- production:{mon:'date',f:[['date','Date','date',1],['article','Article / design','text',1],['pairs','Pairs produced','number',1],['material','Material cost (Rs)','number',1],['note','Note','text']],
-  head:['Date','Article','Pairs','Material','Material / pair'],row:d=>[dt(d.date),d.article,n(d.pairs),rs(d.material),rs(N(d.pairs)?N(d.material)/N(d.pairs):0)]},
- sales:{mon:'date',f:[['date','Date','date',1],['article','Article / design','text',1],['pairs','Pairs sold','number',1],['rate','Rate per pair (Rs)','number',1],['customer','Customer / shop','text']],
-  head:['Date','Article','Customer','Pairs','Rate','Total'],row:d=>[dt(d.date),d.article,d.customer,n(d.pairs),rs(d.rate),rs(N(d.pairs)*N(d.rate))]},
+ production:{mon:'date',f:[['date','Date','date',1],['article','Article / design','text',1],['qty','Quantity produced','number',1],['unit','Unit','select',1,['Pairs','Dozen']],['material','Material cost (Rs)','number',1],['note','Note','text']],
+  head:['Date','Article','Quantity','Material','Material / pair','Material / dozen'],row:d=>[dt(d.date),d.article,qt(d.pairs),rs(d.material),rs(N(d.pairs)?N(d.material)/N(d.pairs):0),rs(N(d.pairs)?N(d.material)/N(d.pairs)*12:0)]},
+ sales:{mon:'date',f:[['date','Date','date',1],['article','Article / design','text',1],['qty','Quantity sold','number',1],['unit','Unit','select',1,['Pairs','Dozen']],['rateIn','Rate (Rs)','number',1],['rateUnit','Rate per','select',1,['Pair','Dozen']],['customer','Customer / shop','text']],
+  head:['Date','Article','Customer','Quantity','Rate','Total'],row:d=>[dt(d.date),d.article,d.customer,qt(d.pairs),rs(d.rate)+' / pair ('+rs(N(d.rate)*12)+' / dz)',rs(N(d.pairs)*N(d.rate))]},
  bijli:{mon:'month',f:[['month','Month','month',1],['prev','Previous reading','number',1],['curr','Current reading','number',1],['rate','Rate per unit (Rs)','number',1],['extra','Tax / fixed charges (Rs)','number']],
   head:['Month','Previous','Current','Units','Rate','Bill'],row:d=>[mo(d.month),n(d.prev),n(d.curr),n(units(d)),rs(d.rate),rs(bill(d))]},
- salary:{mon:'month',f:[['month','Month','month',1],['emp','Employee','emp',1],['pairs','Pairs (per-pair employees only)','number'],['bonus','Bonus / overtime (Rs)','number'],['advance','Advance deduction (Rs)','number'],['status','Status','select',1,['Pending','Paid']]],
+ salary:{mon:'month',f:[['month','Month','month',1],['emp','Employee','emp',1],['qty','Quantity made (piece-rate employees only)','number'],['unit','Unit','select',0,['Pairs','Dozen']],['bonus','Bonus / overtime (Rs)','number'],['advance','Advance deduction (Rs)','number'],['status','Status','select',1,['Pending','Paid']]],
   head:['Month','Name','Basic','Bonus','Advance','Net payable','Status'],row:d=>[mo(d.month),d.empName,rs(d.basic),rs(d.bonus),rs(d.advance),rs(d.net),d.status]},
- employees:{f:[['name','Name','text',1],['kaam','Job (cutting, stitching, sole…)','text'],['type','Salary type','select',1,['Monthly','Per pair']],['rate','Monthly salary or per-pair rate (Rs)','number',1],['phone','Phone','tel']],
-  head:['Name','Job','Type','Rate','Phone'],row:d=>[d.name,d.kaam,d.type,rs(d.rate)+(d.type=='Per pair'?' / pair':' / month'),d.phone]},
+ employees:{f:[['name','Name','text',1],['kaam','Job (cutting, stitching, sole…)','text'],['type','Salary type','select',1,['Monthly','Per pair','Per dozen']],['rate','Monthly salary or piece rate (Rs)','number',1],['phone','Phone','tel']],
+  head:['Name','Job','Type','Rate','Phone'],row:d=>[d.name,d.kaam,d.type,rs(d.rate)+(d.type=='Per pair'?' / pair':d.type=='Per dozen'?' / dozen':' / month'),d.phone]},
  kharcha:{mon:'date',f:[['date','Date','date',1],['kism','Category','select',1,['Rent','Transport','Repairs','Packing','Tea / food','Other']],['amount','Amount (Rs)','number',1],['note','Details','text']],
   head:['Date','Category','Details','Amount'],row:d=>[dt(d.date),d.kism,d.note,rs(d.amount)]}
 };
@@ -181,7 +181,7 @@ function render(){
  $('#plh').textContent=(r.pl<0?'Loss':'Profit')+' — '+mo(m);
  $('#pl').textContent=rs(r.pl);
  $('#pln').textContent='Sales '+rs(r.sale)+' − total expenses '+rs(r.cost);
- $('#s1').textContent=n(r.made);$('#s2').textContent=n(r.sold);$('#s3').textContent=rs(r.sale);$('#s4').textContent=rs(r.pp);
+ $('#s1').textContent=n(r.made);$('#s2').textContent=n(r.sold);$('#s3').textContent=rs(r.sale);$('#s4').textContent=rs(r.pp);$('#d1').textContent=dz(r.made)+' dozen';$('#d2').textContent=dz(r.sold)+' dozen';$('#d4').textContent=rs(r.pp*12)+' per dozen';
  const B=[['Material',r.material],['Salaries',r.sal],['Electricity ('+n(r.units)+' units)',r.bijli],['Other expenses',r.kh]];
  const mx=Math.max(1,...B.map(b=>b[1]));
  $('#bars').innerHTML=r.cost?B.map(([l,v])=>'<div class="bar"><span>'+esc(l)+'</span><span><i style="width:'+(v/mx*100).toFixed(1)+'%"></i></span><b>'+rs(v)+'</b></div>').join(''):'<p class="empty">No expenses recorded for this month yet.</p>';
@@ -189,20 +189,20 @@ function render(){
  r.P.forEach(d=>{const k=String(d.article||'—').trim();A[k]=A[k]||{m:0,p:0,s:0,sp:0};A[k].m+=N(d.material);A[k].p+=N(d.pairs)});
  r.Sa.forEach(d=>{const k=String(d.article||'—').trim();A[k]=A[k]||{m:0,p:0,s:0,sp:0};A[k].s+=N(d.pairs)*N(d.rate);A[k].sp+=N(d.pairs)});
  const ak=Object.keys(A);
- $('#art').innerHTML=ak.length?'<table class="stack"><thead><tr><th>Article</th><th>Pairs produced</th><th>Cost / pair</th><th>Sale rate / pair</th><th>Profit / pair</th></tr></thead><tbody>'+ak.map(k=>{const a=A[k];const cost=a.p?a.m/a.p+ov:0;const sr=a.sp?a.s/a.sp:0;const pr=a.p&&a.sp?sr-cost:null;return '<tr><td>'+esc(k)+'</td><td>'+n(a.p)+'</td><td>'+(a.p?rs(cost):'')+'</td><td>'+(a.sp?rs(sr):'')+'</td><td style="color:'+(pr<0?'var(--r)':'var(--t)')+'">'+(pr==null?'':rs(pr))+'</td></tr>'}).join('')+'</tbody></table>':'<p class="empty">Add production or sales to see the cost and profit of each article here.</p>';
+ $('#art').innerHTML=ak.length?'<table class="stack"><thead><tr><th>Article</th><th>Produced</th><th>Cost / pair</th><th>Cost / dozen</th><th>Sale rate / pair</th><th>Profit / pair</th></tr></thead><tbody>'+ak.map(k=>{const a=A[k];const cost=a.p?a.m/a.p+ov:0;const sr=a.sp?a.s/a.sp:0;const pr=a.p&&a.sp?sr-cost:null;return '<tr><td>'+esc(k)+'</td><td>'+qt(a.p)+'</td><td>'+(a.p?rs(cost):'')+'</td><td>'+(a.p?rs(cost*12):'')+'</td><td>'+(a.sp?rs(sr):'')+'</td><td style="color:'+(pr<0?'var(--r)':'var(--t)')+'">'+(pr==null?'':rs(pr))+'</td></tr>'}).join('')+'</tbody></table>':'<p class="empty">Add production or sales to see the cost and profit of each article here.</p>';
  const [y,mm]=m.split('-').map(Number);const six=[];
  for(let i=5;i>=0;i--){const d=new Date(y,mm-1-i,1);const k=d.getFullYear()+'-'+pad(d.getMonth()+1);six.push([k,calc(k).pl])}
  const m6=Math.max(1,...six.map(s=>Math.abs(s[1])));
  $('#six').innerHTML=six.map(([k,v])=>'<div class="bar'+(v<0?' neg':'')+'"><span>'+mo(k)+'</span><span><i style="width:'+(Math.abs(v)/m6*100).toFixed(1)+'%"></i></span><b>'+rs(v)+'</b></div>').join('');
  // lists
  for(const c in C){const rows=list(c,m);$('#l-'+c).innerHTML=table(c,rows)}
- $('#i-production').innerHTML=mo(m)+': <b>'+n(r.made)+'</b> pairs, material <b>'+rs(r.material)+'</b>';
- $('#i-sales').innerHTML=mo(m)+': <b>'+n(r.sold)+'</b> pairs sold, total <b>'+rs(r.sale)+'</b>';
- $('#i-bijli').innerHTML=mo(m)+': <b>'+n(r.units)+'</b> units, bill <b>'+rs(r.bijli)+'</b>'+(r.made?', electricity per pair <b>'+rs(r.bijli/r.made)+'</b>':'');
+ $('#i-production').innerHTML=mo(m)+': <b>'+qt(r.made)+'</b>, material <b>'+rs(r.material)+'</b>';
+ $('#i-sales').innerHTML=mo(m)+': <b>'+qt(r.sold)+'</b> sold, total <b>'+rs(r.sale)+'</b>';
+ $('#i-bijli').innerHTML=mo(m)+': <b>'+n(r.units)+'</b> units, bill <b>'+rs(r.bijli)+'</b>'+(r.made?', electricity per pair <b>'+rs(r.bijli/r.made)+'</b>, per dozen <b>'+rs(r.bijli/r.made*12)+'</b>':'');
  $('#i-salary').innerHTML=mo(m)+': total salaries <b>'+rs(r.sal)+'</b>'+(r.made?', per pair <b>'+rs(r.sal/r.made)+'</b>':'');
  $('#i-kharcha').innerHTML=mo(m)+': total <b>'+rs(r.kh)+'</b>';
  const E=[...S.employees.values()];
- $('#i-employees').innerHTML='<b>'+E.length+'</b> employees, total monthly salaries <b>'+rs(E.filter(e=>e.type!='Per pair').reduce((a,e)=>a+N(e.rate),0))+'</b>';
+ $('#i-employees').innerHTML='<b>'+E.length+'</b> employees, total monthly salaries <b>'+rs(E.filter(e=>!PIECE.includes(e.type)).reduce((a,e)=>a+N(e.rate),0))+'</b>';
  // employee dropdown
  const sel=document.querySelector('form[data-c=salary] select[name=emp]');const cur=sel.value;
  sel.innerHTML='<option value="">— select —</option>'+[...S.employees].sort((a,b)=>String(a[1].name).localeCompare(String(b[1].name))).map(([id,e])=>'<option value="'+esc(id)+'">'+esc(e.name)+' ('+esc(e.type)+')</option>').join('');
@@ -219,9 +219,9 @@ document.querySelectorAll('form[data-c]').forEach(f=>{
  f.querySelector('.cancel').onclick=reset;
  f.onsubmit=e=>{e.preventDefault();const o={};
   for(const [k,,t] of C[c].f){const v=f.elements[k].value;o[k]=t=='number'?N(v):v.trim()}
-  if(c=='bijli'&&o.curr<o.prev){toast('Current reading cannot be less than previous reading');return}
+  if('qty' in o)o.pairs=N(o.qty)*(o.unit=='Dozen'?12:1);if(c=='sales')o.rate=N(o.rateIn)/(o.rateUnit=='Dozen'?12:1);if(c=='bijli'&&o.curr<o.prev){toast('Current reading cannot be less than previous reading');return}
   if(c=='salary'){const em=S.employees.get(o.emp);if(!em){toast('Please select an employee');return}
-   o.empName=em.name;o.basic=em.type=='Per pair'?N(o.pairs)*N(em.rate):N(em.rate);o.net=o.basic+N(o.bonus)-N(o.advance)}
+   o.empName=em.name;o.basic=em.type=='Per pair'?N(o.pairs)*N(em.rate):em.type=='Per dozen'?N(o.pairs)/12*N(em.rate):N(em.rate);o.net=o.basic+N(o.bonus)-N(o.advance)}
   const id=f.dataset.id||(Date.now().toString(36)+Math.random().toString(36).slice(2,6));
   o.t=f.dataset.id&&S[c].get(id)?N(S[c].get(id).t):Date.now();
   put(c,id,o);toast(f.dataset.id?'Updated':'Saved');reset();
@@ -242,7 +242,7 @@ document.addEventListener('click',e=>{
  const b=e.target.closest('button[data-a]');if(!b)return;const {c,id,a}=b.dataset;const d=S[c].get(id);if(!d)return;
  if(a=='dl'){if(b.classList.contains('sure')){del(c,id);toast('Deleted')}else{b.classList.add('sure');b.textContent='Sure?';setTimeout(()=>{b.classList.remove('sure');b.textContent='Delete'},3000)}return}
  const f=document.querySelector('form[data-c='+c+']');f._reset();
- for(const [k] of C[c].f){f.elements[k].value=d[k]??''}
+ const v=Object.assign({},d);if(v.qty==null&&v.pairs!=null){v.qty=v.pairs;v.unit='Pairs'}if(c=='sales'&&v.rateIn==null){v.rateIn=v.rate;v.rateUnit='Pair'}for(const [k] of C[c].f){f.elements[k].value=v[k]??''}
  f.dataset.id=id;f.querySelector('.pri').textContent='Update';f.querySelector('.cancel').hidden=false;
  f.scrollIntoView({behavior:'smooth',block:'center'});
 });
