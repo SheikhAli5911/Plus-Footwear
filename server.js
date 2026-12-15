@@ -1,0 +1,301 @@
+// Shoe factory hisaab — server
+// Node.js (18+) built-in http server + PostgreSQL (DATABASE_URL).
+// Agar DATABASE_URL na ho to data sirf memory mein rehta hai (sirf testing ke liye).
+
+const http = require('http');
+const fs = require('fs');
+const path = require('path');
+const crypto = require('crypto');
+
+const PORT = process.env.PORT || 3000;
+const COLLS = ['production', 'sales', 'bijli', 'salary', 'employees', 'kharcha'];
+const SESSION_DAYS = 30;
+
+// ---------- Password hashing ----------
+function hashPass(pw) {
+  const salt = crypto.randomBytes(16).toString('hex');
+  const hash = crypto.scryptSync(pw, salt, 64).toString('hex');
+  return salt + ':' + hash;
+}
+function checkPass(pw, stored) {
+  const [salt, hash] = String(stored || '').split(':');
+  if (!salt || !hash) return false;
+  const a = Buffer.from(hash, 'hex');
+  const b = crypto.scryptSync(pw, salt, 64);
+  return a.length === b.length && crypto.timingSafeEqual(a, b);
+}
+
+// ---------- Storage ----------
+let store;
+if (process.env.DATABASE_URL) {
+  const { Pool } = require('pg');
+  const pool = new Pool({
+    connectionString: process.env.DATABASE_URL,
+    ssl: process.env.PGSSL === 'true' ? { rejectUnauthorized: false } : undefined,
+  });
+  const q = (sql, p) => pool.query(sql, p);
+  store = {
+    kind: 'PostgreSQL',
+    async init() {
+      await q(`
+        create table if not exists users(
+          id serial primary key,
+          username text unique not null,
+          name text not null,
+          role text not null default 'staff',
+          pass text not null,
+          created_at timestamptz default now());
+        create table if not exists sessions(
+          token text primary key,
+          user_id int not null references users(id) on delete cascade,
+          expires timestamptz not null);
+        create table if not exists entries(
+          coll text not null,
+          id text not null,
+          data jsonb not null,
+          updated_by text,
+          updated_at timestamptz default now(),
+          primary key(coll, id));`);
+      await q('delete from sessions where expires < now()');
+    },
+    async countUsers() { return +(await q('select count(*) from users')).rows[0].count; },
+    async userByName(u) { return (await q('select * from users where username=$1', [u])).rows[0]; },
+    async users() { return (await q('select id,username,name,role from users order by id')).rows; },
+    async addUser(u) {
+      return (await q('insert into users(username,name,role,pass) values($1,$2,$3,$4) returning id,username,name,role',
+        [u.username, u.name, u.role, u.pass])).rows[0];
+    },
+    async setPass(id, pass) { await q('update users set pass=$2 where id=$1', [id, pass]); },
+    async delUser(id) { await q('delete from users where id=$1', [id]); },
+    async newSession(token, uid, exp) { await q('insert into sessions(token,user_id,expires) values($1,$2,$3)', [token, uid, exp]); },
+    async session(token) {
+      return (await q(`select u.id,u.username,u.name,u.role,u.pass from sessions s join users u on u.id=s.user_id
+                       where s.token=$1 and s.expires>now()`, [token])).rows[0];
+    },
+    async delSession(token) { await q('delete from sessions where token=$1', [token]); },
+    async delSessionsOf(uid) { await q('delete from sessions where user_id=$1', [uid]); },
+    async all() { return (await q('select coll,id,data from entries')).rows; },
+    async put(c, id, data, by) {
+      await q(`insert into entries(coll,id,data,updated_by,updated_at) values($1,$2,$3,$4,now())
+               on conflict(coll,id) do update set data=excluded.data,updated_by=excluded.updated_by,updated_at=now()`,
+        [c, id, data, by]);
+    },
+    async del(c, id) { await q('delete from entries where coll=$1 and id=$2', [c, id]); },
+  };
+} else {
+  const users = [], sessions = new Map(), entries = new Map();
+  let nextId = 1;
+  const pub = u => ({ id: u.id, username: u.username, name: u.name, role: u.role });
+  store = {
+    kind: 'memory (data save nahi hoga — DATABASE_URL lagayein)',
+    async init() {},
+    async countUsers() { return users.length; },
+    async userByName(n) { return users.find(u => u.username === n); },
+    async users() { return users.map(pub); },
+    async addUser(u) {
+      if (users.some(x => x.username === u.username)) { const e = new Error('dup'); e.code = '23505'; throw e; }
+      const x = { ...u, id: nextId++ }; users.push(x); return pub(x);
+    },
+    async setPass(id, pass) { const u = users.find(x => x.id === id); if (u) u.pass = pass; },
+    async delUser(id) { const i = users.findIndex(x => x.id === id); if (i >= 0) users.splice(i, 1); await this.delSessionsOf(id); },
+    async newSession(t, uid, exp) { sessions.set(t, { uid, exp }); },
+    async session(t) {
+      const s = sessions.get(t); if (!s || s.exp < new Date()) return;
+      return users.find(u => u.id === s.uid);
+    },
+    async delSession(t) { sessions.delete(t); },
+    async delSessionsOf(uid) { for (const [t, s] of sessions) if (s.uid === uid) sessions.delete(t); },
+    async all() { return [...entries.values()]; },
+    async put(c, id, data) { entries.set(c + '/' + id, { coll: c, id, data }); },
+    async del(c, id) { entries.delete(c + '/' + id); },
+  };
+}
+
+// ---------- Helpers ----------
+const INDEX = fs.readFileSync(path.join(__dirname, 'public', 'index.html'));
+const HEADERS = {
+  'X-Content-Type-Options': 'nosniff',
+  'X-Frame-Options': 'DENY',
+  'Referrer-Policy': 'same-origin',
+};
+function send(res, code, obj, extra = {}) {
+  res.writeHead(code, { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store', ...HEADERS, ...extra });
+  res.end(JSON.stringify(obj));
+}
+function cookies(req) {
+  const out = {};
+  for (const p of String(req.headers.cookie || '').split(';')) {
+    const i = p.indexOf('='); if (i > 0) out[p.slice(0, i).trim()] = decodeURIComponent(p.slice(i + 1).trim());
+  }
+  return out;
+}
+function isHttps(req) { return req.headers['x-forwarded-proto'] === 'https' || process.env.FORCE_SECURE_COOKIE === 'true'; }
+function sidCookie(req, token, maxAge) {
+  return `sid=${token}; Path=/; HttpOnly; SameSite=Lax; Max-Age=${maxAge}` + (isHttps(req) ? '; Secure' : '');
+}
+function readBody(req, limit = 100 * 1024) {
+  return new Promise((resolve, reject) => {
+    let size = 0; const chunks = [];
+    req.on('data', c => { size += c.length; if (size > limit) { reject(Object.assign(new Error('too big'), { status: 413 })); req.destroy(); } else chunks.push(c); });
+    req.on('end', () => {
+      if (!chunks.length) return resolve({});
+      try { resolve(JSON.parse(Buffer.concat(chunks).toString('utf8'))); }
+      catch { reject(Object.assign(new Error('bad json'), { status: 400 })); }
+    });
+    req.on('error', reject);
+  });
+}
+const cleanUser = s => String(s || '').trim().toLowerCase();
+const validUser = s => /^[a-z0-9._-]{3,30}$/.test(s);
+const validId = s => /^[a-z0-9]{4,40}$/i.test(s);
+
+// Login try limit: 10 ghalat koshishein 15 minute mein (har IP)
+const fails = new Map();
+function ipOf(req) { return String(req.headers['x-forwarded-for'] || req.socket.remoteAddress || '').split(',')[0].trim(); }
+function blocked(ip) {
+  const f = fails.get(ip); if (!f) return false;
+  if (Date.now() - f.first > 15 * 60e3) { fails.delete(ip); return false; }
+  return f.n >= 10;
+}
+function addFail(ip) { const f = fails.get(ip); if (!f || Date.now() - f.first > 15 * 60e3) fails.set(ip, { n: 1, first: Date.now() }); else f.n++; }
+
+// ---------- Routes ----------
+async function handle(req, res) {
+  const url = new URL(req.url, 'http://x');
+  const p = url.pathname;
+
+  if (req.method === 'GET' && (p === '/' || p === '/index.html')) {
+    res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-cache', ...HEADERS });
+    return res.end(INDEX);
+  }
+  if (p === '/health') return send(res, 200, { ok: true });
+  if (!p.startsWith('/api/')) { res.writeHead(404, HEADERS); return res.end('Not found'); }
+
+  // CSRF bachao: likhne wali requests JSON honi chahiyein aur isi site se aayein
+  if (req.method !== 'GET') {
+    if (!String(req.headers['content-type'] || '').includes('application/json')) return send(res, 415, { error: 'JSON chahiye' });
+    const origin = req.headers.origin;
+    if (origin && new URL(origin).host !== req.headers.host) return send(res, 403, { error: 'Ghalat origin' });
+  }
+
+  if (p === '/api/login' && req.method === 'POST') {
+    const ip = ipOf(req);
+    if (blocked(ip)) return send(res, 429, { error: 'Bohat ghalat koshishein. 15 minute baad dobara try karein.' });
+    const b = await readBody(req);
+    const u = await store.userByName(cleanUser(b.username));
+    if (!u || !checkPass(String(b.password || ''), u.pass)) { addFail(ip); return send(res, 401, { error: 'Username ya password ghalat hai' }); }
+    fails.delete(ip);
+    const token = crypto.randomBytes(32).toString('hex');
+    await store.newSession(token, u.id, new Date(Date.now() + SESSION_DAYS * 864e5));
+    return send(res, 200, { user: { id: u.id, username: u.username, name: u.name, role: u.role } },
+      { 'Set-Cookie': sidCookie(req, token, SESSION_DAYS * 86400) });
+  }
+
+  // Is ke baad sab ke liye login zaroori
+  const token = cookies(req).sid;
+  const me = token && await store.session(token);
+  if (!me) return send(res, 401, { error: 'Login karein' });
+  const owner = me.role === 'owner';
+  const pubMe = { id: me.id, username: me.username, name: me.name, role: me.role };
+
+  if (p === '/api/logout' && req.method === 'POST') {
+    await store.delSession(token);
+    return send(res, 200, { ok: true }, { 'Set-Cookie': sidCookie(req, '', 0) });
+  }
+  if (p === '/api/me' && req.method === 'GET') return send(res, 200, { user: pubMe });
+
+  if (p === '/api/data' && req.method === 'GET') {
+    const out = {}; for (const c of COLLS) out[c] = {};
+    for (const r of await store.all()) if (out[r.coll]) out[r.coll][r.id] = r.data;
+    return send(res, 200, out);
+  }
+
+  let m = p.match(/^\/api\/e\/([a-z]+)\/([A-Za-z0-9]+)$/);
+  if (m) {
+    const [, c, id] = m;
+    if (!COLLS.includes(c) || !validId(id)) return send(res, 400, { error: 'Ghalat entry' });
+    if (req.method === 'PUT') {
+      const b = await readBody(req, 20 * 1024);
+      if (!b || typeof b !== 'object' || Array.isArray(b)) return send(res, 400, { error: 'Ghalat data' });
+      await store.put(c, id, b, me.name);
+      return send(res, 200, { ok: true });
+    }
+    if (req.method === 'DELETE') {
+      if (!owner) return send(res, 403, { error: 'Sirf owner entry hata sakta hai' });
+      await store.del(c, id);
+      return send(res, 200, { ok: true });
+    }
+  }
+
+  if (p === '/api/password' && req.method === 'POST') {
+    const b = await readBody(req);
+    if (!checkPass(String(b.old || ''), me.pass)) return send(res, 400, { error: 'Purana password ghalat hai' });
+    if (String(b.new || '').length < 6) return send(res, 400, { error: 'Naya password kam az kam 6 harf ka ho' });
+    await store.setPass(me.id, hashPass(String(b.new)));
+    return send(res, 200, { ok: true });
+  }
+
+  // ----- Sirf owner -----
+  if (p.startsWith('/api/users') || p === '/api/backup') {
+    if (!owner) return send(res, 403, { error: 'Sirf owner ke liye' });
+  }
+  if (p === '/api/backup' && req.method === 'GET') {
+    const rows = await store.all();
+    return send(res, 200, { exported_at: new Date().toISOString(), entries: rows },
+      { 'Content-Disposition': 'attachment; filename="factory-backup.json"' });
+  }
+  if (p === '/api/users' && req.method === 'GET') return send(res, 200, { users: await store.users() });
+  if (p === '/api/users' && req.method === 'POST') {
+    const b = await readBody(req);
+    const username = cleanUser(b.username), name = String(b.name || '').trim().slice(0, 60);
+    const role = b.role === 'owner' ? 'owner' : 'staff';
+    if (!validUser(username)) return send(res, 400, { error: 'Username 3-30 harf: a-z, 0-9, . _ -' });
+    if (!name) return send(res, 400, { error: 'Naam likhein' });
+    if (String(b.password || '').length < 6) return send(res, 400, { error: 'Password kam az kam 6 harf ka ho' });
+    try {
+      const u = await store.addUser({ username, name, role, pass: hashPass(String(b.password)) });
+      return send(res, 200, { user: u });
+    } catch (e) {
+      if (e.code === '23505') return send(res, 400, { error: 'Yeh username pehle se mojood hai' });
+      throw e;
+    }
+  }
+  m = p.match(/^\/api\/users\/(\d+)(\/password)?$/);
+  if (m) {
+    const id = +m[1];
+    if (m[2] && req.method === 'POST') {
+      const b = await readBody(req);
+      if (String(b.password || '').length < 6) return send(res, 400, { error: 'Password kam az kam 6 harf ka ho' });
+      await store.setPass(id, hashPass(String(b.password)));
+      await store.delSessionsOf(id);
+      return send(res, 200, { ok: true });
+    }
+    if (!m[2] && req.method === 'DELETE') {
+      if (id === me.id) return send(res, 400, { error: 'Aap apna account khud nahi hata sakte' });
+      await store.delUser(id);
+      return send(res, 200, { ok: true });
+    }
+  }
+
+  return send(res, 404, { error: 'Not found' });
+}
+
+// ---------- Start ----------
+(async () => {
+  await store.init();
+  if (await store.countUsers() === 0) {
+    const u = cleanUser(process.env.ADMIN_USER), pw = process.env.ADMIN_PASSWORD || '';
+    if (validUser(u) && pw.length >= 6) {
+      await store.addUser({ username: u, name: process.env.ADMIN_NAME || 'Owner', role: 'owner', pass: hashPass(pw) });
+      console.log('Owner account bana diya:', u);
+    } else {
+      console.warn('Koi user nahi hai. ADMIN_USER aur ADMIN_PASSWORD (6+ harf) set karein, phir restart karein.');
+    }
+  }
+  http.createServer((req, res) => {
+    handle(req, res).catch(e => {
+      if (!res.headersSent) send(res, e.status || 500, { error: e.status ? e.message : 'Server mein masla' });
+      if (!e.status) console.error(e);
+    });
+  }).listen(PORT, () => console.log(`Chal raha hai: port ${PORT}, storage: ${store.kind}`));
+})().catch(e => { console.error('Start nahi ho saka:', e); process.exit(1); });

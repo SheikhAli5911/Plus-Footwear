@@ -1,0 +1,301 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Shoe factory hisaab</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Red+Hat+Display:wght@700;800&family=Red+Hat+Text:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#0b1433;--pn:#131e4a;--ln:#2a3a7a;--ink:#eef1ff;--mut:#aab4de;--y:#f7e463;--t:#4fc1c6;--b:#3b4fd8;--r:#ff6a4d}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Red Hat Text",system-ui,sans-serif;overflow-x:clip}
+h1,h2,.big,.num{font-family:"Red Hat Display",system-ui,sans-serif;font-weight:800;line-height:1.05}
+h2{font-size:22px;margin:32px 0 12px}
+.wrap{max-width:1240px;margin:0 auto;padding:0 16px}
+.mut{color:var(--mut)}
+button,input,select{font:inherit;font-size:16px;color:var(--ink)}
+button{min-height:44px;padding:0 16px;border-radius:10px;border:1px solid var(--ln);background:var(--pn);cursor:pointer}
+button:focus-visible,input:focus-visible,select:focus-visible,a:focus-visible{outline:3px solid var(--y);outline-offset:2px}
+.pri{background:var(--y);color:#0b1433;border-color:var(--y);font-weight:700}
+pre,.scroll{overflow-x:auto}
+table{width:100%;border-collapse:collapse;font-size:15px}th{text-align:start;color:var(--mut);font-weight:500;padding:8px;border-bottom:1px solid var(--ln)}td{padding:10px 8px;border-bottom:1px solid var(--ln)}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--ln)}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;color:var(--mut)}.stack td:empty{display:none}}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style><script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script></head><body>
+
+<style>
+header{background:var(--b);padding:18px 0 0}
+.top{display:flex;flex-wrap:wrap;gap:12px;align-items:end;justify-content:space-between}
+header h1{font-size:clamp(30px,6vw,46px);margin:0}
+header label{display:grid;gap:4px;font-size:14px}
+header input{background:#0b1433;border:1px solid #6d7ff0;border-radius:10px;padding:8px 12px;min-height:44px}
+#st{font-size:14px;margin:6px 0 0;color:#dfe4ff}
+nav{display:flex;gap:6px;overflow-x:auto;padding:14px 0 0}
+nav a{flex:none;color:#fff;text-decoration:none;padding:12px 16px;border-radius:12px 12px 0 0;font-weight:700}
+nav a[aria-current]{background:var(--bg);color:var(--y)}
+.ub{display:flex;gap:10px;align-items:center;flex-wrap:wrap;color:#dfe4ff;font-size:14px}
+.ub button{min-height:40px;background:#0b1433;border-color:#6d7ff0}
+#login{position:fixed;inset:0;background:var(--bg);display:grid;place-items:center;padding:16px;z-index:10}
+#login[hidden]{display:none}
+#login form{background:var(--pn);border-radius:18px;padding:28px;width:min(100%,380px);display:grid;gap:14px;border-top:6px solid var(--y)}
+#login h1{margin:0;font-size:34px}
+#login input{background:var(--bg);border:1px solid var(--ln);border-radius:10px;padding:8px 12px;min-height:44px;width:100%}
+#login label{display:grid;gap:4px;font-size:14px;color:var(--mut)}
+#lerr{color:var(--r);min-height:1.5em;margin:0}
+</style>
+<div id="login" hidden><form id="lf"><h1>Shoe factory hisaab</h1><p class="mut" style="margin:0">Apna username aur password likhein.</p>
+ <label>Username<input name="username" autocomplete="username" autocapitalize="none" required></label>
+ <label>Password<input name="password" type="password" autocomplete="current-password" required></label>
+ <p id="lerr"></p><button class="pri" type="submit">Login</button></form></div>
+<header><div class="wrap">
+ <div class="top"><div><h1>Shoe factory hisaab</h1><p id="st">Shuru ho raha hai…</p></div>
+ <div class="ub"><span id="who"></span><button type="button" id="lo">Logout</button></div>
+ <label>Mahina chunein<input type="month" id="mon"></label></div>
+ <nav id="nav">
+  <a href="#khulasa">Khulasa</a><a href="#production">Production</a><a href="#sales">Sale</a><a href="#bijli">Bijli</a><a href="#salary">Tankhwah</a><a href="#employees">Mulazimeen</a><a href="#kharcha">Doosre kharche</a><a href="#account">Account</a>
+ </nav>
+</div></header>
+
+<style>
+main{padding-bottom:60px}
+section[hidden]{display:none}
+.hero{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr));gap:16px;margin-top:24px}
+.plbox{background:var(--pn);border-radius:18px;padding:24px;border-top:6px solid var(--t)}
+.plbox.loss{border-top-color:var(--r)}
+.big{font-size:clamp(40px,8vw,64px);margin:8px 0;color:var(--t)}
+.loss .big{color:var(--r)}
+.stats{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.stat{background:var(--pn);border-radius:14px;padding:16px}
+.stat .num{font-size:clamp(24px,4vw,34px);color:var(--y);display:block;margin-top:4px}
+.bar{display:grid;grid-template-columns:8.5em minmax(0,1fr) 7.5em;gap:10px;align-items:center;margin:10px 0}
+.bar i{display:block;height:22px;border-radius:6px;background:var(--t)}
+.bar b{text-align:end;font-weight:700}
+.neg i{background:var(--r)}
+.empty{background:var(--pn);border-radius:14px;padding:20px;color:var(--mut)}
+</style>
+<main class="wrap">
+<section id="v-khulasa">
+ <div class="hero">
+  <div class="plbox" id="plbox"><span class="mut" id="plh">Is mahine ka munafa</span><p class="big" id="pl">Rs 0</p><p class="mut" id="pln"></p></div>
+  <div class="stats">
+   <div class="stat">Pairs banaye<span class="num" id="s1">0</span></div>
+   <div class="stat">Pairs beche<span class="num" id="s2">0</span></div>
+   <div class="stat">Kul sale<span class="num" id="s3">Rs 0</span></div>
+   <div class="stat">Ek pair ki laagat<span class="num" id="s4">Rs 0</span></div>
+  </div>
+ </div>
+ <h2>Paisa kahan kharch hua</h2><div id="bars"></div>
+ <h2>Har article ka hisaab</h2><p class="mut">Laagat = material per pair + (tankhwah, bijli aur doosre kharche ÷ is mahine ke kul pairs).</p><div id="art"></div>
+ <h2>Pichle 6 mahine ka munafa / nuqsan</h2><div id="six"></div>
+</section>
+
+<style>
+.card{background:var(--pn);border-radius:18px;padding:20px;margin-top:24px}
+form{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,200px),1fr));gap:12px;align-items:end}
+form label{display:grid;gap:4px;font-size:14px;color:var(--mut)}
+form input,form select{background:var(--bg);border:1px solid var(--ln);border-radius:10px;padding:8px 12px;min-height:44px;width:100%}
+.act{display:flex;gap:8px;flex-wrap:wrap}
+.info{font-size:17px;margin:20px 0 4px}
+.info b{color:var(--y)}
+td .ed,td .dl{min-height:36px;padding:0 10px;font-size:14px;margin:2px}
+td .dl.sure{background:var(--r);border-color:var(--r);color:#fff}
+#toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--y);color:#0b1433;padding:10px 18px;border-radius:10px;font-weight:700;opacity:0;transition:opacity .3s;pointer-events:none}
+#toast.on{opacity:1}
+</style>
+<section id="v-production" hidden><div class="card"><h2 style="margin-top:0">Naya production darj karein</h2><form data-c="production"></form></div><p class="info" id="i-production"></p><div id="l-production"></div></section>
+<section id="v-sales" hidden><div class="card"><h2 style="margin-top:0">Nayi sale darj karein</h2><form data-c="sales"></form></div><p class="info" id="i-sales"></p><div id="l-sales"></div></section>
+<section id="v-bijli" hidden><div class="card"><h2 style="margin-top:0">Bijli ka meter aur bill</h2><p class="mut" style="margin-top:0">Units = nayi reading − pichli reading. Bill = units × rate + tax/fixed charges.</p><form data-c="bijli"></form></div><p class="info" id="i-bijli"></p><div id="l-bijli"></div></section>
+<section id="v-salary" hidden><div class="card"><h2 style="margin-top:0">Tankhwah darj karein</h2><p class="mut" style="margin-top:0">Mahana walon ki asal tankhwah khud lag jayegi. Per-pair walon ke liye pairs likhein, raqam pairs × rate se banegi.</p><form data-c="salary"></form></div><p class="info" id="i-salary"></p><div id="l-salary"></div></section>
+<section id="v-employees" hidden><div class="card"><h2 style="margin-top:0">Naya mulazim</h2><form data-c="employees"></form></div><p class="info" id="i-employees"></p><div id="l-employees"></div></section>
+<section id="v-kharcha" hidden><div class="card"><h2 style="margin-top:0">Doosra kharcha darj karein</h2><form data-c="kharcha"></form></div><p class="info" id="i-kharcha"></p><div id="l-kharcha"></div></section>
+<section id="v-account" hidden>
+ <div class="card"><h2 style="margin-top:0">Apna password badlein</h2>
+  <form id="pf"><label>Purana password<input name="old" type="password" autocomplete="current-password" required></label><label>Naya password (kam az kam 6 harf)<input name="new" type="password" autocomplete="new-password" minlength="6" required></label><div class="act"><button class="pri" type="submit">Password badlo</button></div></form></div>
+ <div id="own" hidden>
+  <div class="card"><h2 style="margin-top:0">Naya user (staff) banayein</h2>
+   <form id="uf"><label>Naam<input name="name" required></label><label>Username (a-z, 0-9)<input name="username" autocapitalize="none" required></label><label>Password (kam az kam 6 harf)<input name="password" type="text" minlength="6" required></label><label>Kism<select name="role"><option value="staff">Staff — entry kar sakta hai, hata nahi sakta</option><option value="owner">Owner — sab kuch</option></select></label><div class="act"><button class="pri" type="submit">User banao</button></div></form></div>
+  <h2>Users</h2><div id="ul"></div>
+  <h2>Backup</h2><p class="mut">Saara data ek file mein download karein aur kahin mehfooz rakhein.</p><a class="pri" href="/api/backup" style="display:inline-flex;align-items:center;min-height:44px;padding:0 16px;border-radius:10px;text-decoration:none;font-weight:700">Backup download karo</a>
+ </div>
+</section>
+</main>
+<div id="toast" role="status"></div>
+
+<script>
+{
+const $=s=>document.querySelector(s);
+const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const N=v=>Number(v)||0;
+const n=v=>N(v).toLocaleString('en-PK',{maximumFractionDigits:2});
+const rs=v=>(N(v)<0?'− ':'')+'Rs '+Math.round(Math.abs(N(v))).toLocaleString('en-PK');
+const MN=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+const mo=s=>{const[y,m]=String(s||'').split('-');return m?MN[+m-1]+' '+y:''};
+const dt=s=>{const[y,m,d]=String(s||'').split('-');return d?d+'/'+m+'/'+y:''};
+const pad=x=>String(x).padStart(2,'0');
+const now=new Date();const TODAY=now.getFullYear()+'-'+pad(now.getMonth()+1)+'-'+pad(now.getDate());
+const units=d=>Math.max(0,N(d.curr)-N(d.prev));
+const bill=d=>units(d)*N(d.rate)+N(d.extra);
+const C={
+ production:{mon:'date',f:[['date','Tareekh','date',1],['article','Article / design','text',1],['pairs','Kitne pair banaye','number',1],['material','Material ka kharcha (Rs)','number',1],['note','Note','text']],
+  head:['Tareekh','Article','Pairs','Material','Material / pair'],row:d=>[dt(d.date),d.article,n(d.pairs),rs(d.material),rs(N(d.pairs)?N(d.material)/N(d.pairs):0)]},
+ sales:{mon:'date',f:[['date','Tareekh','date',1],['article','Article / design','text',1],['pairs','Kitne pair beche','number',1],['rate','Rate per pair (Rs)','number',1],['customer','Customer / dukaan','text']],
+  head:['Tareekh','Article','Customer','Pairs','Rate','Total'],row:d=>[dt(d.date),d.article,d.customer,n(d.pairs),rs(d.rate),rs(N(d.pairs)*N(d.rate))]},
+ bijli:{mon:'month',f:[['month','Mahina','month',1],['prev','Pichli reading','number',1],['curr','Nayi reading','number',1],['rate','Rate per unit (Rs)','number',1],['extra','Tax / fixed charges (Rs)','number']],
+  head:['Mahina','Pichli','Nayi','Units','Rate','Bill'],row:d=>[mo(d.month),n(d.prev),n(d.curr),n(units(d)),rs(d.rate),rs(bill(d))]},
+ salary:{mon:'month',f:[['month','Mahina','month',1],['emp','Mulazim','emp',1],['pairs','Pairs (sirf per-pair walon ke liye)','number'],['bonus','Bonus / overtime (Rs)','number'],['advance','Advance katauti (Rs)','number'],['status','Status','select',1,['Baqi hai','Ada ho gayi']]],
+  head:['Mahina','Naam','Asal','Bonus','Advance','Deni hai','Status'],row:d=>[mo(d.month),d.empName,rs(d.basic),rs(d.bonus),rs(d.advance),rs(d.net),d.status]},
+ employees:{f:[['name','Naam','text',1],['kaam','Kaam (cutting, silai, sole…)','text'],['type','Tankhwah ki kism','select',1,['Mahana','Per pair']],['rate','Mahana tankhwah ya per pair rate (Rs)','number',1],['phone','Phone','tel']],
+  head:['Naam','Kaam','Kism','Rate','Phone'],row:d=>[d.name,d.kaam,d.type,rs(d.rate)+(d.type=='Per pair'?' / pair':' / mahina'),d.phone]},
+ kharcha:{mon:'date',f:[['date','Tareekh','date',1],['kism','Kism','select',1,['Kiraya','Transport','Marammat','Packing','Chai / khana','Doosra']],['amount','Raqam (Rs)','number',1],['note','Tafseel','text']],
+  head:['Tareekh','Kism','Tafseel','Raqam'],row:d=>[dt(d.date),d.kism,d.note,rs(d.amount)]}
+};
+const S={};for(const c in C)S[c]=new Map();
+const mon=$('#mon');mon.value=TODAY.slice(0,7);
+let ME=null;
+const toast=t=>{const e=$('#toast');e.textContent=t;e.classList.add('on');clearTimeout(e._t);e._t=setTimeout(()=>e.classList.remove('on'),2200)};
+const st=t=>$('#st').textContent=t;
+const inMon=(c,d,m)=>String(d[C[c].mon]||'').startsWith(m);
+const list=(c,m)=>[...S[c]].filter(([,d])=>!C[c].mon||inMon(c,d,m)).sort((a,b)=>String(b[1][C[c].mon]||'').localeCompare(String(a[1][C[c].mon]||''))||N(b[1].t)-N(a[1].t));
+
+function calc(m){
+ const P=list('production',m).map(x=>x[1]),Sa=list('sales',m).map(x=>x[1]);
+ const r={made:0,material:0,sold:0,sale:0,sal:0,bijli:0,units:0,kh:0};
+ P.forEach(d=>{r.made+=N(d.pairs);r.material+=N(d.material)});
+ Sa.forEach(d=>{r.sold+=N(d.pairs);r.sale+=N(d.pairs)*N(d.rate)});
+ list('bijli',m).forEach(([,d])=>{r.bijli+=bill(d);r.units+=units(d)});
+ list('salary',m).forEach(([,d])=>r.sal+=N(d.net));
+ list('kharcha',m).forEach(([,d])=>r.kh+=N(d.amount));
+ r.cost=r.material+r.sal+r.bijli+r.kh;r.over=r.sal+r.bijli+r.kh;
+ r.pp=r.made?r.cost/r.made:0;r.pl=r.sale-r.cost;r.P=P;r.Sa=Sa;return r;
+}
+
+function table(c,rows){
+ if(!rows.length)return '<p class="empty">Is mahine mein abhi koi entry nahi. Upar form bhar kar pehli entry darj karein.</p>';
+ return '<table class="stack"><thead><tr>'+C[c].head.map(h=>'<th>'+h+'</th>').join('')+'<th></th></tr></thead><tbody>'+
+  rows.map(([id,d])=>'<tr>'+C[c].row(d).map(v=>'<td>'+esc(v)+'</td>').join('')+'<td><button class="ed" data-a="ed" data-c="'+c+'" data-id="'+esc(id)+'">Badlo</button>'+(ME&&ME.role=='owner'?'<button class="dl" data-a="dl" data-c="'+c+'" data-id="'+esc(id)+'">Hatao</button>':'')+'</td></tr>').join('')+'</tbody></table>';
+}
+
+function render(){
+ const m=mon.value||TODAY.slice(0,7),r=calc(m);
+ // summary
+ $('#plbox').classList.toggle('loss',r.pl<0);
+ $('#plh').textContent=(r.pl<0?'Nuqsan':'Munafa')+' — '+mo(m);
+ $('#pl').textContent=rs(r.pl);
+ $('#pln').textContent='Sale '+rs(r.sale)+' − kul kharcha '+rs(r.cost);
+ $('#s1').textContent=n(r.made);$('#s2').textContent=n(r.sold);$('#s3').textContent=rs(r.sale);$('#s4').textContent=rs(r.pp);
+ const B=[['Material',r.material],['Tankhwah',r.sal],['Bijli ('+n(r.units)+' units)',r.bijli],['Doosre kharche',r.kh]];
+ const mx=Math.max(1,...B.map(b=>b[1]));
+ $('#bars').innerHTML=r.cost?B.map(([l,v])=>'<div class="bar"><span>'+esc(l)+'</span><span><i style="width:'+(v/mx*100).toFixed(1)+'%"></i></span><b>'+rs(v)+'</b></div>').join(''):'<p class="empty">Is mahine ka koi kharcha abhi darj nahi hua.</p>';
+ const A={};const ov=r.made?r.over/r.made:0;
+ r.P.forEach(d=>{const k=String(d.article||'—').trim();A[k]=A[k]||{m:0,p:0,s:0,sp:0};A[k].m+=N(d.material);A[k].p+=N(d.pairs)});
+ r.Sa.forEach(d=>{const k=String(d.article||'—').trim();A[k]=A[k]||{m:0,p:0,s:0,sp:0};A[k].s+=N(d.pairs)*N(d.rate);A[k].sp+=N(d.pairs)});
+ const ak=Object.keys(A);
+ $('#art').innerHTML=ak.length?'<table class="stack"><thead><tr><th>Article</th><th>Pairs banaye</th><th>Laagat / pair</th><th>Sale rate / pair</th><th>Munafa / pair</th></tr></thead><tbody>'+ak.map(k=>{const a=A[k];const cost=a.p?a.m/a.p+ov:0;const sr=a.sp?a.s/a.sp:0;const pr=a.p&&a.sp?sr-cost:null;return '<tr><td>'+esc(k)+'</td><td>'+n(a.p)+'</td><td>'+(a.p?rs(cost):'')+'</td><td>'+(a.sp?rs(sr):'')+'</td><td style="color:'+(pr<0?'var(--r)':'var(--t)')+'">'+(pr==null?'':rs(pr))+'</td></tr>'}).join('')+'</tbody></table>':'<p class="empty">Production ya sale darj karein to yahan har article ki laagat aur munafa nazar aayega.</p>';
+ const [y,mm]=m.split('-').map(Number);const six=[];
+ for(let i=5;i>=0;i--){const d=new Date(y,mm-1-i,1);const k=d.getFullYear()+'-'+pad(d.getMonth()+1);six.push([k,calc(k).pl])}
+ const m6=Math.max(1,...six.map(s=>Math.abs(s[1])));
+ $('#six').innerHTML=six.map(([k,v])=>'<div class="bar'+(v<0?' neg':'')+'"><span>'+mo(k)+'</span><span><i style="width:'+(Math.abs(v)/m6*100).toFixed(1)+'%"></i></span><b>'+rs(v)+'</b></div>').join('');
+ // lists
+ for(const c in C){const rows=list(c,m);$('#l-'+c).innerHTML=table(c,rows)}
+ $('#i-production').innerHTML=mo(m)+': <b>'+n(r.made)+'</b> pairs, material <b>'+rs(r.material)+'</b>';
+ $('#i-sales').innerHTML=mo(m)+': <b>'+n(r.sold)+'</b> pairs beche, kul <b>'+rs(r.sale)+'</b>';
+ $('#i-bijli').innerHTML=mo(m)+': <b>'+n(r.units)+'</b> units, bill <b>'+rs(r.bijli)+'</b>'+(r.made?', har pair par bijli <b>'+rs(r.bijli/r.made)+'</b>':'');
+ $('#i-salary').innerHTML=mo(m)+': kul tankhwah <b>'+rs(r.sal)+'</b>'+(r.made?', har pair par <b>'+rs(r.sal/r.made)+'</b>':'');
+ $('#i-kharcha').innerHTML=mo(m)+': kul <b>'+rs(r.kh)+'</b>';
+ const E=[...S.employees.values()];
+ $('#i-employees').innerHTML='<b>'+E.length+'</b> mulazimeen, mahana tankhwah walon ka kul <b>'+rs(E.filter(e=>e.type!='Per pair').reduce((a,e)=>a+N(e.rate),0))+'</b>';
+ // employee dropdown
+ const sel=document.querySelector('form[data-c=salary] select[name=emp]');const cur=sel.value;
+ sel.innerHTML='<option value="">— chunein —</option>'+[...S.employees].sort((a,b)=>String(a[1].name).localeCompare(String(b[1].name))).map(([id,e])=>'<option value="'+esc(id)+'">'+esc(e.name)+' ('+esc(e.type)+')</option>').join('');
+ sel.value=cur;
+}
+
+// forms
+const defaults=f=>{for(const [k,,t] of C[f.dataset.c].f){const el=f.elements[k];if(t=='date')el.value=TODAY;else if(t=='month')el.value=mon.value}};
+document.querySelectorAll('form[data-c]').forEach(f=>{
+ const c=f.dataset.c;
+ f.innerHTML=C[c].f.map(([k,l,t,req,o])=>'<label>'+l+(t=='select'||t=='emp'?'<select name="'+k+'"'+(req?' required':'')+'>'+(o||[]).map(x=>'<option>'+x+'</option>').join('')+'</select>':'<input name="'+k+'" type="'+t+'"'+(t=='number'?' step="any" min="0" inputmode="decimal"':'')+(req?' required':'')+'>')+'</label>').join('')+'<div class="act"><button class="pri" type="submit">Mehfooz karo</button><button type="button" class="cancel" hidden>Chhoro</button></div>';
+ defaults(f);
+ const reset=()=>{f.reset();delete f.dataset.id;f.querySelector('.pri').textContent='Mehfooz karo';f.querySelector('.cancel').hidden=true;defaults(f)};
+ f.querySelector('.cancel').onclick=reset;
+ f.onsubmit=e=>{e.preventDefault();const o={};
+  for(const [k,,t] of C[c].f){const v=f.elements[k].value;o[k]=t=='number'?N(v):v.trim()}
+  if(c=='bijli'&&o.curr<o.prev){toast('Nayi reading pichli se kam nahi ho sakti');return}
+  if(c=='salary'){const em=S.employees.get(o.emp);if(!em){toast('Mulazim chunein');return}
+   o.empName=em.name;o.basic=em.type=='Per pair'?N(o.pairs)*N(em.rate):N(em.rate);o.net=o.basic+N(o.bonus)-N(o.advance)}
+  const id=f.dataset.id||(Date.now().toString(36)+Math.random().toString(36).slice(2,6));
+  o.t=f.dataset.id&&S[c].get(id)?N(S[c].get(id).t):Date.now();
+  put(c,id,o);toast(f.dataset.id?'Tabdeel ho gaya':'Mehfooz ho gaya');reset();
+ };
+ f._reset=reset;
+});
+
+async function api(method,url,body){
+ const r=await fetch(url,{method,credentials:'same-origin',headers:method!='GET'?{'Content-Type':'application/json'}:{},body:body?JSON.stringify(body):undefined});
+ let j={};try{j=await r.json()}catch(e){}
+ if(r.status==401&&url!='/api/login'){showLogin();throw new Error(j.error||'Login karein')}
+ if(!r.ok)throw new Error(j.error||'Masla aaya');return j;
+}
+function put(c,id,o){S[c].set(id,o);render();api('PUT','/api/e/'+c+'/'+id,o).then(load).catch(e=>{toast('Save nahi hua: '+e.message);load()})}
+function del(c,id){S[c].delete(id);render();api('DELETE','/api/e/'+c+'/'+id).catch(e=>{toast(e.message);load()})}
+
+document.addEventListener('click',e=>{
+ const b=e.target.closest('button[data-a]');if(!b)return;const {c,id,a}=b.dataset;const d=S[c].get(id);if(!d)return;
+ if(a=='dl'){if(b.classList.contains('sure')){del(c,id);toast('Hata diya')}else{b.classList.add('sure');b.textContent='Pakka?';setTimeout(()=>{b.classList.remove('sure');b.textContent='Hatao'},3000)}return}
+ const f=document.querySelector('form[data-c='+c+']');f._reset();
+ for(const [k] of C[c].f){f.elements[k].value=d[k]??''}
+ f.dataset.id=id;f.querySelector('.pri').textContent='Update karo';f.querySelector('.cancel').hidden=false;
+ f.scrollIntoView({behavior:'smooth',block:'center'});
+});
+
+mon.addEventListener('change',()=>{document.querySelectorAll('form[data-c]').forEach(f=>{if(!f.dataset.id)f._reset()});render()});
+
+// routing
+const views=['khulasa','production','sales','bijli','salary','employees','kharcha','account'];
+function route(){const v=views.includes(location.hash.slice(1))?location.hash.slice(1):'khulasa';
+ views.forEach(x=>{$('#v-'+x).hidden=x!=v});
+ document.querySelectorAll('#nav a').forEach(a=>a.toggleAttribute('aria-current',a.getAttribute('href')=='#'+v))}
+addEventListener('hashchange',route);route();render();
+
+// ----- server se data -----
+let busy=false;
+async function load(){
+ if(busy||!ME)return;busy=true;
+ try{const j=await api('GET','/api/data');for(const c in C)S[c]=new Map(Object.entries(j[c]||{}));render();
+  const t=new Date();st(ME.name+' ('+(ME.role=='owner'?'owner':'staff')+') — aakhri update '+pad(t.getHours())+':'+pad(t.getMinutes()))}
+ catch(e){if(ME)st('Server se rabta nahi ho saka — internet check karein.')}
+ busy=false;
+}
+setInterval(()=>{if(!document.hidden)load()},20000);
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)load()});
+
+function showLogin(){ME=null;$('#login').hidden=false;$('#lf').username.focus()}
+function signedIn(u){ME=u;$('#login').hidden=true;$('#who').textContent=u.name;$('#own').hidden=u.role!='owner';load();if(u.role=='owner')loadUsers()}
+$('#lf').addEventListener('submit',async e=>{e.preventDefault();const f=e.target;$('#lerr').textContent='';
+ try{const j=await api('POST','/api/login',{username:f.username.value,password:f.password.value});f.reset();signedIn(j.user)}
+ catch(err){$('#lerr').textContent=err.message}});
+$('#lo').addEventListener('click',async()=>{try{await api('POST','/api/logout',{})}catch(e){}for(const c in C)S[c]=new Map();render();showLogin()});
+
+$('#pf').addEventListener('submit',async e=>{e.preventDefault();const f=e.target;
+ try{await api('POST','/api/password',{old:f.old.value,new:f.new.value});f.reset();toast('Password badal gaya')}catch(err){toast(err.message)}});
+
+let USERS=[];
+async function loadUsers(){
+ try{USERS=(await api('GET','/api/users')).users}catch(e){return}
+ $('#ul').innerHTML='<table class="stack"><thead><tr><th>Naam</th><th>Username</th><th>Kism</th><th></th></tr></thead><tbody>'+USERS.map(u=>'<tr><td>'+esc(u.name)+'</td><td>'+esc(u.username)+'</td><td>'+esc(u.role)+'</td><td><button class="ed" data-u="pw" data-id="'+u.id+'">Naya password</button>'+(u.id==ME.id?'':'<button class="dl" data-u="del" data-id="'+u.id+'">Hatao</button>')+'</td></tr>').join('')+'</tbody></table>';
+}
+$('#uf').addEventListener('submit',async e=>{e.preventDefault();const f=e.target;
+ try{await api('POST','/api/users',{name:f.name.value,username:f.username.value,password:f.password.value,role:f.role.value});toast('User ban gaya: '+f.username.value.trim().toLowerCase());f.reset();loadUsers()}catch(err){toast(err.message)}});
+$('#ul').addEventListener('click',async e=>{
+ const b=e.target.closest('button[data-u]');if(!b)return;const id=b.dataset.id;
+ if(b.dataset.u=='pw'){
+  const row=b.closest('td');if(row.querySelector('input'))return;
+  row.insertAdjacentHTML('beforeend','<span style="display:flex;gap:6px;flex-wrap:wrap;margin-top:6px"><input type="text" minlength="6" placeholder="Naya password" style="background:var(--bg);border:1px solid var(--ln);border-radius:10px;padding:6px 10px;min-height:40px"><button class="ed" data-u="setpw" data-id="'+id+'">Save</button></span>');
+  row.querySelector('input').focus();return}
+ if(b.dataset.u=='setpw'){const v=b.parentElement.querySelector('input').value;
+  try{await api('POST','/api/users/'+id+'/password',{password:v});toast('Password badal gaya');loadUsers()}catch(err){toast(err.message)}return}
+ if(b.dataset.u=='del'){if(!b.classList.contains('sure')){b.classList.add('sure');b.textContent='Pakka?';setTimeout(()=>{b.classList.remove('sure');b.textContent='Hatao'},3000);return}
+  try{await api('DELETE','/api/users/'+id);toast('User hata diya');loadUsers()}catch(err){toast(err.message)}}
+});
+
+(async()=>{try{const j=await api('GET','/api/me');signedIn(j.user)}catch(e){showLogin()}})();
+}
+</script>
+</body></html>
