@@ -1,9 +1,9 @@
 <!DOCTYPE html>
-<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#1f4e9a">
 <title>Shoe factory hisaab</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Red+Hat+Display:wght@700;800&family=Red+Hat+Text:wght@400;500;700&display=swap" rel="stylesheet">
 <style>
-:root{color-scheme:dark;--bg:#0b1433;--pn:#131e4a;--ln:#2a3a7a;--ink:#eef1ff;--mut:#aab4de;--y:#f7e463;--t:#4fc1c6;--b:#3b4fd8;--r:#ff6a4d}
+:root{color-scheme:light;--bg:#f2f4f7;--pn:#ffffff;--ln:#dde2ea;--ink:#1d2433;--mut:#5d6778;--y:#1f5fbf;--t:#178a4c;--b:#1f4e9a;--r:#c8362b}
 *{box-sizing:border-box;min-width:0}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Red Hat Text",system-ui,sans-serif;overflow-x:clip}
 h1,h2,.big,.num{font-family:"Red Hat Display",system-ui,sans-serif;font-weight:800;line-height:1.05}
@@ -13,25 +13,27 @@ h2{font-size:22px;margin:32px 0 12px}
 button,input,select{font:inherit;font-size:16px;color:var(--ink)}
 button{min-height:44px;padding:0 16px;border-radius:10px;border:1px solid var(--ln);background:var(--pn);cursor:pointer}
 button:focus-visible,input:focus-visible,select:focus-visible,a:focus-visible{outline:3px solid var(--y);outline-offset:2px}
-.pri{background:var(--y);color:#0b1433;border-color:var(--y);font-weight:700}
+.pri{background:var(--y);color:#fff;border-color:var(--y);font-weight:700}
 pre,.scroll{overflow-x:auto}
 table{width:100%;border-collapse:collapse;font-size:15px}th{text-align:start;color:var(--mut);font-weight:500;padding:8px;border-bottom:1px solid var(--ln)}td{padding:10px 8px;border-bottom:1px solid var(--ln)}
 @media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--ln)}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;color:var(--mut)}.stack td:empty{display:none}}
+.plbox,.stat,.card,.empty,#login form{border:1px solid var(--ln);box-shadow:0 1px 3px rgba(20,30,50,.06)}
+h2{color:var(--b)}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style><script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script></head><body>
 
 <style>
-header{background:var(--b);padding:18px 0 0}
+header{background:var(--b);color:#fff;padding:18px 0 0}
 .top{display:flex;flex-wrap:wrap;gap:12px;align-items:end;justify-content:space-between}
 header h1{font-size:clamp(30px,6vw,46px);margin:0}
 header label{display:grid;gap:4px;font-size:14px}
-header input{background:#0b1433;border:1px solid #6d7ff0;border-radius:10px;padding:8px 12px;min-height:44px}
+header input{background:#fff;border:1px solid #fff;border-radius:10px;padding:8px 12px;min-height:44px}
 #st{font-size:14px;margin:6px 0 0;color:#dfe4ff}
 nav{display:flex;gap:6px;overflow-x:auto;padding:14px 0 0}
 nav a{flex:none;color:#fff;text-decoration:none;padding:12px 16px;border-radius:12px 12px 0 0;font-weight:700}
-nav a[aria-current]{background:var(--bg);color:var(--y)}
+nav a[aria-current]{background:var(--bg);color:var(--b)}
 .ub{display:flex;gap:10px;align-items:center;flex-wrap:wrap;color:#dfe4ff;font-size:14px}
-.ub button{min-height:40px;background:#0b1433;border-color:#6d7ff0}
+.ub button{min-height:40px;background:transparent;border-color:#9db4e0;color:#fff}
 #login{position:fixed;inset:0;background:var(--bg);display:grid;place-items:center;padding:16px;z-index:10}
 #login[hidden]{display:none}
 #login form{background:var(--pn);border-radius:18px;padding:28px;width:min(100%,380px);display:grid;gap:14px;border-top:6px solid var(--y)}
@@ -57,15 +59,15 @@ nav a[aria-current]{background:var(--bg);color:var(--y)}
 main{padding-bottom:60px}
 section[hidden]{display:none}
 .hero{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr));gap:16px;margin-top:24px}
-.plbox{background:var(--pn);border-radius:18px;padding:24px;border-top:6px solid var(--t)}
+.plbox{background:var(--pn);border-radius:12px;padding:24px;border-top:6px solid var(--t)}
 .plbox.loss{border-top-color:var(--r)}
 .big{font-size:clamp(40px,8vw,64px);margin:8px 0;color:var(--t)}
 .loss .big{color:var(--r)}
 .stats{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
 .stat{background:var(--pn);border-radius:14px;padding:16px}
-.stat .num{font-size:clamp(24px,4vw,34px);color:var(--y);display:block;margin-top:4px}
+.stat .num{font-size:clamp(24px,4vw,34px);color:var(--b);display:block;margin-top:4px}
 .bar{display:grid;grid-template-columns:8.5em minmax(0,1fr) 7.5em;gap:10px;align-items:center;margin:10px 0}
-.bar i{display:block;height:22px;border-radius:6px;background:var(--t)}
+.bar i{display:block;height:22px;border-radius:4px;background:var(--y)}
 .bar b{text-align:end;font-weight:700}
 .neg i{background:var(--r)}
 .empty{background:var(--pn);border-radius:14px;padding:20px;color:var(--mut)}
@@ -90,13 +92,13 @@ section[hidden]{display:none}
 .card{background:var(--pn);border-radius:18px;padding:20px;margin-top:24px}
 form{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,200px),1fr));gap:12px;align-items:end}
 form label{display:grid;gap:4px;font-size:14px;color:var(--mut)}
-form input,form select{background:var(--bg);border:1px solid var(--ln);border-radius:10px;padding:8px 12px;min-height:44px;width:100%}
+form input,form select{background:#fff;border:1px solid var(--ln);border-radius:10px;padding:8px 12px;min-height:44px;width:100%}
 .act{display:flex;gap:8px;flex-wrap:wrap}
 .info{font-size:17px;margin:20px 0 4px}
-.info b{color:var(--y)}
+.info b{color:var(--b)}
 td .ed,td .dl{min-height:36px;padding:0 10px;font-size:14px;margin:2px}
 td .dl.sure{background:var(--r);border-color:var(--r);color:#fff}
-#toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--y);color:#0b1433;padding:10px 18px;border-radius:10px;font-weight:700;opacity:0;transition:opacity .3s;pointer-events:none}
+#toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--ink);color:#fff;padding:10px 18px;border-radius:10px;font-weight:700;opacity:0;transition:opacity .3s;pointer-events:none}
 #toast.on{opacity:1}
 </style>
 <section id="v-production" hidden><div class="card"><h2 style="margin-top:0">Naya production darj karein</h2><form data-c="production"></form></div><p class="info" id="i-production"></p><div id="l-production"></div></section>
