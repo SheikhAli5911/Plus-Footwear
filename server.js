@@ -8,7 +8,7 @@ const path = require('path');
 const crypto = require('crypto');
 
 const PORT = process.env.PORT || 3000;
-const COLLS = ['production', 'sales', 'bijli', 'salary', 'employees', 'kharcha'];
+const COLLS = ['production', 'material', 'sales', 'bijli', 'salary', 'employees', 'kharcha'];
 const SESSION_DAYS = 30;
 
 // ---------- Password hashing ----------
