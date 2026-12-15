@@ -173,17 +173,17 @@ async function handle(req, res) {
 
   // CSRF bachao: likhne wali requests JSON honi chahiyein aur isi site se aayein
   if (req.method !== 'GET') {
-    if (!String(req.headers['content-type'] || '').includes('application/json')) return send(res, 415, { error: 'JSON chahiye' });
+    if (!String(req.headers['content-type'] || '').includes('application/json')) return send(res, 415, { error: 'JSON required' });
     const origin = req.headers.origin;
-    if (origin && new URL(origin).host !== req.headers.host) return send(res, 403, { error: 'Ghalat origin' });
+    if (origin && new URL(origin).host !== req.headers.host) return send(res, 403, { error: 'Invalid origin' });
   }
 
   if (p === '/api/login' && req.method === 'POST') {
     const ip = ipOf(req);
-    if (blocked(ip)) return send(res, 429, { error: 'Bohat ghalat koshishein. 15 minute baad dobara try karein.' });
+    if (blocked(ip)) return send(res, 429, { error: 'Too many failed attempts. Please try again in 15 minutes.' });
     const b = await readBody(req);
     const u = await store.userByName(cleanUser(b.username));
-    if (!u || !checkPass(String(b.password || ''), u.pass)) { addFail(ip); return send(res, 401, { error: 'Username ya password ghalat hai' }); }
+    if (!u || !checkPass(String(b.password || ''), u.pass)) { addFail(ip); return send(res, 401, { error: 'Incorrect username or password' }); }
     fails.delete(ip);
     const token = crypto.randomBytes(32).toString('hex');
     await store.newSession(token, u.id, new Date(Date.now() + SESSION_DAYS * 864e5));
@@ -194,7 +194,7 @@ async function handle(req, res) {
   // Is ke baad sab ke liye login zaroori
   const token = cookies(req).sid;
   const me = token && await store.session(token);
-  if (!me) return send(res, 401, { error: 'Login karein' });
+  if (!me) return send(res, 401, { error: 'Please log in' });
   const owner = me.role === 'owner';
   const pubMe = { id: me.id, username: me.username, name: me.name, role: me.role };
 
@@ -213,15 +213,15 @@ async function handle(req, res) {
   let m = p.match(/^\/api\/e\/([a-z]+)\/([A-Za-z0-9]+)$/);
   if (m) {
     const [, c, id] = m;
-    if (!COLLS.includes(c) || !validId(id)) return send(res, 400, { error: 'Ghalat entry' });
+    if (!COLLS.includes(c) || !validId(id)) return send(res, 400, { error: 'Invalid entry' });
     if (req.method === 'PUT') {
       const b = await readBody(req, 20 * 1024);
-      if (!b || typeof b !== 'object' || Array.isArray(b)) return send(res, 400, { error: 'Ghalat data' });
+      if (!b || typeof b !== 'object' || Array.isArray(b)) return send(res, 400, { error: 'Invalid data' });
       await store.put(c, id, b, me.name);
       return send(res, 200, { ok: true });
     }
     if (req.method === 'DELETE') {
-      if (!owner) return send(res, 403, { error: 'Sirf owner entry hata sakta hai' });
+      if (!owner) return send(res, 403, { error: 'Only the owner can delete entries' });
       await store.del(c, id);
       return send(res, 200, { ok: true });
     }
@@ -229,15 +229,15 @@ async function handle(req, res) {
 
   if (p === '/api/password' && req.method === 'POST') {
     const b = await readBody(req);
-    if (!checkPass(String(b.old || ''), me.pass)) return send(res, 400, { error: 'Purana password ghalat hai' });
-    if (String(b.new || '').length < 6) return send(res, 400, { error: 'Naya password kam az kam 6 harf ka ho' });
+    if (!checkPass(String(b.old || ''), me.pass)) return send(res, 400, { error: 'Current password is incorrect' });
+    if (String(b.new || '').length < 6) return send(res, 400, { error: 'New password must be at least 6 characters' });
     await store.setPass(me.id, hashPass(String(b.new)));
     return send(res, 200, { ok: true });
   }
 
   // ----- Sirf owner -----
   if (p.startsWith('/api/users') || p === '/api/backup') {
-    if (!owner) return send(res, 403, { error: 'Sirf owner ke liye' });
+    if (!owner) return send(res, 403, { error: 'Owner only' });
   }
   if (p === '/api/backup' && req.method === 'GET') {
     const rows = await store.all();
@@ -249,14 +249,14 @@ async function handle(req, res) {
     const b = await readBody(req);
     const username = cleanUser(b.username), name = String(b.name || '').trim().slice(0, 60);
     const role = b.role === 'owner' ? 'owner' : 'staff';
-    if (!validUser(username)) return send(res, 400, { error: 'Username 3-30 harf: a-z, 0-9, . _ -' });
-    if (!name) return send(res, 400, { error: 'Naam likhein' });
-    if (String(b.password || '').length < 6) return send(res, 400, { error: 'Password kam az kam 6 harf ka ho' });
+    if (!validUser(username)) return send(res, 400, { error: 'Username must be 3-30 characters: a-z, 0-9, . _ -' });
+    if (!name) return send(res, 400, { error: 'Please enter a name' });
+    if (String(b.password || '').length < 6) return send(res, 400, { error: 'Password must be at least 6 characters' });
     try {
       const u = await store.addUser({ username, name, role, pass: hashPass(String(b.password)) });
       return send(res, 200, { user: u });
     } catch (e) {
-      if (e.code === '23505') return send(res, 400, { error: 'Yeh username pehle se mojood hai' });
+      if (e.code === '23505') return send(res, 400, { error: 'This username already exists' });
       throw e;
     }
   }
@@ -265,13 +265,13 @@ async function handle(req, res) {
     const id = +m[1];
     if (m[2] && req.method === 'POST') {
       const b = await readBody(req);
-      if (String(b.password || '').length < 6) return send(res, 400, { error: 'Password kam az kam 6 harf ka ho' });
+      if (String(b.password || '').length < 6) return send(res, 400, { error: 'Password must be at least 6 characters' });
       await store.setPass(id, hashPass(String(b.password)));
       await store.delSessionsOf(id);
       return send(res, 200, { ok: true });
     }
     if (!m[2] && req.method === 'DELETE') {
-      if (id === me.id) return send(res, 400, { error: 'Aap apna account khud nahi hata sakte' });
+      if (id === me.id) return send(res, 400, { error: 'You cannot delete your own account' });
       await store.delUser(id);
       return send(res, 200, { ok: true });
     }
@@ -294,7 +294,7 @@ async function handle(req, res) {
   }
   http.createServer((req, res) => {
     handle(req, res).catch(e => {
-      if (!res.headersSent) send(res, e.status || 500, { error: e.status ? e.message : 'Server mein masla' });
+      if (!res.headersSent) send(res, e.status || 500, { error: e.status ? e.message : 'Server error' });
       if (!e.status) console.error(e);
     });
   }).listen(PORT, () => console.log(`Chal raha hai: port ${PORT}, storage: ${store.kind}`));
