@@ -8,7 +8,7 @@ const path = require('path');
 const crypto = require('crypto');
 
 const PORT = process.env.PORT || 3000;
-const COLLS = ['production', 'material', 'invoice', 'party', 'payment', 'cheque', 'sreturn', 'parcha', 'supplier', 'spay', 'preturn', 'muse', 'stkadj', 'sales', 'bijli', 'salary', 'employees', 'kharcha'];
+const COLLS = ['production', 'material', 'invoice', 'party', 'payment', 'cheque', 'sreturn', 'parcha', 'supplier', 'spay', 'preturn', 'muse', 'stkadj', 'cash', 'sales', 'bijli', 'salary', 'employees', 'kharcha'];
 const SESSION_DAYS = 30; let invLock = Promise.resolve();
 
 // ---------- Password hashing ----------
@@ -236,7 +236,7 @@ async function handle(req, res) {
   }
 
   // ----- Sirf owner -----
-  if (p.startsWith('/api/users') || p === '/api/backup') {
+  if (p.startsWith('/api/users') || p === '/api/backup' || p === '/api/restore') {
     if (!owner) return send(res, 403, { error: 'Owner only' });
   }
   if (p === '/api/backup' && req.method === 'GET') {
@@ -244,7 +244,7 @@ async function handle(req, res) {
     return send(res, 200, { exported_at: new Date().toISOString(), entries: rows },
       { 'Content-Disposition': 'attachment; filename="factory-backup.json"' });
   }
-  if (p === '/api/users' && req.method === 'GET') return send(res, 200, { users: await store.users() });
+  if (p === '/api/restore' && req.method === 'POST') { const b = await readBody(req, 5 * 1024 * 1024); const list = Array.isArray(b.entries) ? b.entries : []; let count = 0; for (const e of list) { if (!e || !COLLS.includes(e.coll) || !validId(String(e.id)) || !e.data || typeof e.data !== 'object' || Array.isArray(e.data)) continue; await store.put(e.coll, String(e.id), e.data, me.name); count++; } return send(res, 200, { ok: true, count }); } if (p === '/api/users' && req.method === 'GET') return send(res, 200, { users: await store.users() });
   if (p === '/api/users' && req.method === 'POST') {
     const b = await readBody(req);
     const username = cleanUser(b.username), name = String(b.name || '').trim().slice(0, 60);
