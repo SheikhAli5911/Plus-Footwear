@@ -8,8 +8,8 @@ const path = require('path');
 const crypto = require('crypto');
 
 const PORT = process.env.PORT || 3000;
-const COLLS = ['production', 'material', 'sales', 'bijli', 'salary', 'employees', 'kharcha'];
-const SESSION_DAYS = 30;
+const COLLS = ['production', 'material', 'invoice', 'sales', 'bijli', 'salary', 'employees', 'kharcha'];
+const SESSION_DAYS = 30; let invLock = Promise.resolve();
 
 // ---------- Password hashing ----------
 function hashPass(pw) {
@@ -217,7 +217,7 @@ async function handle(req, res) {
     if (req.method === 'PUT') {
       const b = await readBody(req, 20 * 1024);
       if (!b || typeof b !== 'object' || Array.isArray(b)) return send(res, 400, { error: 'Invalid data' });
-      await store.put(c, id, b, me.name);
+      if (c === 'invoice') { const p = invLock.then(async () => { const rows = (await store.all()).filter(r => r.coll === 'invoice'); const ex = rows.find(r => r.id === id); b.no = ex ? ex.data.no : rows.reduce((mx, r) => Math.max(mx, Number(r.data.no) || 0), 0) + 1; await store.put(c, id, b, me.name); }); invLock = p.catch(() => {}); await p; return send(res, 200, { ok: true, no: b.no }); } await store.put(c, id, b, me.name);
       return send(res, 200, { ok: true });
     }
     if (req.method === 'DELETE') {
