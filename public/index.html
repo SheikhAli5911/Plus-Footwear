@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#1f4e9a">
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#1f4e9a"><link rel="manifest" href="/manifest.webmanifest"><link rel="icon" href="/icon-192.png"><link rel="apple-touch-icon" href="/icon-192.png"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Plus Footwear">
 <title>PLUS FOOTWARE</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Red+Hat+Display:wght@700;800&family=Red+Hat+Text:wght@400;500;700&display=swap" rel="stylesheet">
 <style>
@@ -20,7 +20,7 @@ table{width:100%;border-collapse:collapse;font-size:15px}th{text-align:start;col
 .plbox,.stat,.card,.empty,#login form{border:1px solid var(--ln);box-shadow:0 1px 3px rgba(20,30,50,.06)}
 h2{color:var(--b)}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
-</style><script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script></head><body>
+</style><script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script><script>if('serviceWorker' in navigator)addEventListener('load',()=>navigator.serviceWorker.register('/sw.js').catch(()=>{}));let dIP;addEventListener('beforeinstallprompt',e=>{e.preventDefault();dIP=e;const b=document.getElementById('inst');if(b){b.style.display='';b.onclick=()=>{b.style.display='none';if(dIP)dIP.prompt();dIP=null}}});addEventListener('appinstalled',()=>{const b=document.getElementById('inst');if(b)b.style.display='none'})</script></head><body>
 
 <style>
 header{background:var(--b);color:#fff;padding:18px 0 0}
@@ -48,7 +48,7 @@ nav a[aria-current]{background:var(--bg);color:var(--b)}#nav[hidden],#nav a[hidd
  <p id="lerr"></p><button class="pri" type="submit">Login</button></form></div>
 <header><div class="wrap">
  <div class="top"><div><h1>PLUS FOOTWARE</h1><p style="margin:0;font-size:14px;font-weight:600;opacity:.9">Proprietor: Muhammad Ali</p><p id="st">Starting…</p></div>
- <div class="ub"><span id="who"></span><button type="button" id="lo">Logout</button></div>
+ <div class="ub"><span id="who"></span><button type="button" id="inst" style="display:none">Install app</button><button type="button" id="lo">Logout</button></div>
  <label>Select month<input type="month" id="mon"></label></div>
  <div id="gnav"></div><nav id="nav">
   <a href="#khulasa">Summary</a><a href="#production">Production</a><a href="#stock">Stock</a><a href="#material">Materials</a><a href="#muse">Material used</a><a href="#supplier">Suppliers</a><a href="#spay">Supplier payments</a><a href="#preturn">Purchase returns</a><a href="#sledger">Supplier ledger</a><a href="#party">Parties</a><a href="#invoice">Invoices</a><a href="#cashbill">Cash bills</a><a href="#parcha">Parcha</a><a href="#ledger">Ledger</a><a href="#payment">Payments</a><a href="#cheque">Cheques</a><a href="#sreturn">Sale returns</a><a href="#sales">Sales</a><a href="#bijli">Electricity</a><a href="#salary">Salaries</a><a href="#employees">Employees</a><a href="#kharcha">Other expenses</a><a href="#cashbook">Cash book</a><a href="#recovery">Recovery</a><a href="#pl">Profit loss</a><a href="#bsheet">Balance sheet</a><a href="#account">Account</a>
