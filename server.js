@@ -9,7 +9,7 @@ const crypto = require('crypto');
 
 const PORT = process.env.PORT || 3000;
 const COLLS = ['production', 'material', 'invoice', 'party', 'payment', 'cheque', 'sreturn', 'parcha', 'supplier', 'spay', 'preturn', 'muse', 'stkadj', 'cash', 'sales', 'bijli', 'salary', 'employees', 'kharcha'];
-const STAFF_READ = ['invoice', 'party', 'payment', 'cheque', 'sreturn', 'stkadj'], STAFF_WRITE = ['invoice']; const SESSION_DAYS = 30; let invLock = Promise.resolve();
+const STAFF_READ = ['invoice', 'party', 'payment', 'cheque', 'sreturn', 'stkadj'], STAFF_WRITE = ['invoice']; const SESSION_DAYS = 1; let invLock = Promise.resolve();
 
 // ---------- Password hashing ----------
 function hashPass(pw) {
@@ -131,7 +131,7 @@ function cookies(req) {
 }
 function isHttps(req) { return req.headers['x-forwarded-proto'] === 'https' || process.env.FORCE_SECURE_COOKIE === 'true'; }
 function sidCookie(req, token, maxAge) {
-  return `sid=${token}; Path=/; HttpOnly; SameSite=Lax; Max-Age=${maxAge}` + (isHttps(req) ? '; Secure' : '');
+  return `sid=${token}; Path=/; HttpOnly; SameSite=Lax` + (maxAge ? '' : '; Max-Age=0') + (isHttps(req) ? '; Secure' : '');
 }
 function readBody(req, limit = 100 * 1024) {
   return new Promise((resolve, reject) => {
