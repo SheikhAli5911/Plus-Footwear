@@ -9,7 +9,7 @@ const crypto = require('crypto');
 
 const PORT = process.env.PORT || 3000;
 const COLLS = ['production', 'material', 'invoice', 'party', 'payment', 'cheque', 'sreturn', 'parcha', 'supplier', 'spay', 'preturn', 'muse', 'stkadj', 'cash', 'sales', 'bijli', 'salary', 'employees', 'kharcha'];
-const SESSION_DAYS = 30; let invLock = Promise.resolve();
+const STAFF_READ = ['invoice', 'party', 'payment', 'cheque', 'sreturn', 'stkadj'], STAFF_WRITE = ['invoice']; const SESSION_DAYS = 30; let invLock = Promise.resolve();
 
 // ---------- Password hashing ----------
 function hashPass(pw) {
@@ -206,14 +206,14 @@ async function handle(req, res) {
 
   if (p === '/api/data' && req.method === 'GET') {
     const out = {}; for (const c of COLLS) out[c] = {};
-    for (const r of await store.all()) if (out[r.coll]) out[r.coll][r.id] = r.data;
+    for (const r of await store.all()) if (out[r.coll] && (owner || STAFF_READ.includes(r.coll))) out[r.coll][r.id] = r.data;
     return send(res, 200, out);
   }
 
   let m = p.match(/^\/api\/e\/([a-z]+)\/([A-Za-z0-9]+)$/);
   if (m) {
     const [, c, id] = m;
-    if (!COLLS.includes(c) || !validId(id)) return send(res, 400, { error: 'Invalid entry' });
+    if (!COLLS.includes(c) || !validId(id)) return send(res, 400, { error: 'Invalid entry' }); if (!owner && !STAFF_WRITE.includes(c)) return send(res, 403, { error: 'Staff can only make bills' });
     if (req.method === 'PUT') {
       const b = await readBody(req, 20 * 1024); const before = await store.get(c, id);
       if (!b || typeof b !== 'object' || Array.isArray(b)) return send(res, 400, { error: 'Invalid data' });
